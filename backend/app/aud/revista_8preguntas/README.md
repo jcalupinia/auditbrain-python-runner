@@ -119,8 +119,16 @@ integridad del Excel (sin `#REF!`). `AUDITADOS_SPEC` lleva el contrato de las 4 
 (`A=P+Pa`, dif 0); M-A escribe las 6 tablas, M-E el Mapeo 17+92; Excel íntegro, **0 `#REF!`**; tras
 recálculo LibreOffice los errores bajan **261 → 58** (al llenar el working se resuelven los
 `#DIV/0!`; los 58 `#N/A` son el hueco PUCE/Pregunta 5, aparte); ESF auditado cuadra exacto los 4
-años. El panel marca 2 cuentas `sin_clasificar` (Comisiones, Movilizaciones) → decisión del socio.
-Autoprueba sintética y `tests/test_revista8_m_f.py` (datos ficticios, M35).
+años. Con el desempate por grupo padre de M-C (abajo), el panel cierra con
+`sin_clasificar = []` y `ok = True`. Autoprueba sintética y `tests/test_revista8_m_f.py`.
+
+**Afinamiento de M-C (desempate por grupo padre).** `clasificar_gasto(..., grupo_padre=...)`:
+cuando el nombre de la hoja es ambiguo y los keywords no casan, la **ubicación de la cuenta en
+el plan** decide — una cuenta bajo un grupo «…Personal» → Personal; bajo «…financ…» → Gastos
+financieros; «comisiones» sueltas sin padre → Honorarios y comisiones (categoría homónima). M-E y
+M-F calculan el grupo padre (ancestro con nombre) y lo pasan. Además «movilizac» entra a Transporte.
+Esto resolvió las 2 cuentas de THB (Comisiones→Personal por su grupo «Gastos del Personal»,
+Movilizaciones→Transporte) sin fijar códigos de cliente (M35). Prueba: `tests/test_revista8_m_c.py`.
 
 **Skill orquestadora:** `.claude/skills/revista-8-preguntas/SKILL.md` conduce el llenado para un
 cliente (insumos, tubería, controles y las compuertas M23/M35/M37/M20).

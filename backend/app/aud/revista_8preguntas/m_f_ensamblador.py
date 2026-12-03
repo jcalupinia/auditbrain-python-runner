@@ -137,8 +137,20 @@ def _sin_clasificar(data):
     """Cuentas de gasto (grupo 5, hoja) que M-C no logra clasificar (M37)."""
     cuentas = _cuentas_eri(data)
     cods = [str(c.get("codigo") or "") for c in cuentas]
+    nombre = {}
+    for c in cuentas:
+        cod = str(c.get("codigo") or "")
+        if cod and cod not in nombre and (c.get("cuenta") or ""):
+            nombre[cod] = c["cuenta"]
     def hoja(cod):
         return not any(o != cod and o.startswith(cod + ".") for o in cods)
+    def padre(cod):
+        partes = cod.split(".")
+        for i in range(len(partes) - 1, 0, -1):
+            anc = ".".join(partes[:i])
+            if nombre.get(anc):
+                return nombre[anc]
+        return ""
     pend, vistos = [], set()
     for c in cuentas:
         cod = str(c.get("codigo") or "")
@@ -146,7 +158,7 @@ def _sin_clasificar(data):
             continue
         if cod.startswith("5.3") or cod.startswith("5.4"):
             continue
-        if M_C.clasificar_gasto(cod, c.get("cuenta")) == "Sin clasificar":
+        if M_C.clasificar_gasto(cod, c.get("cuenta"), grupo_padre=padre(cod)) == "Sin clasificar":
             pend.append({"codigo": cod, "cuenta": (c.get("cuenta") or "")})
         vistos.add(cod)
     return pend
