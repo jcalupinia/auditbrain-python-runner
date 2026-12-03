@@ -87,6 +87,17 @@ def _hoja(cod, todos):
     return not any(o != cod and o.startswith(cod + '.') for o in todos)
 
 
+def _padre(cod, nombre):
+    """Nombre del grupo padre mas cercano (ancestro con nombre) para desempatar la
+    clasificacion de una cuenta ambigua. '' si no hay."""
+    partes = cod.split('.')
+    for i in range(len(partes) - 1, 0, -1):
+        anc = '.'.join(partes[:i])
+        if nombre.get(anc):
+            return nombre[anc]
+    return ''
+
+
 def _es_sumif(rows, r):
     return 'SUMIF' in (rows.get(r, '') or '').upper()
 
@@ -152,8 +163,8 @@ def construir(plantilla_in, plantilla_out, cuentas_eri):
 
     stats = {}
     for hoja, grupo, clasif in [
-            ('Mapeo Ingresos', '4', lambda cod, nom: MC.clasificar_ingreso(cod, nom)),
-            ('Mapeo Gastos', '5', lambda cod, nom: MC.clasificar_gasto(cod, nom))]:
+            ('Mapeo Ingresos', '4', lambda cod, nom, pad: MC.clasificar_ingreso(cod, nom)),
+            ('Mapeo Gastos', '5', lambda cod, nom, pad: MC.clasificar_gasto(cod, nom, grupo_padre=pad))]:
         fn = sm[hoja]
         xml, pre, sd, post, rows = _read_sheet(tmp, fn)
         hdr_row, colmap = _header_cols(rows, ss)
@@ -170,7 +181,8 @@ def construir(plantilla_in, plantilla_out, cuentas_eri):
                 rows[r] = '<row r="%d">%s</row>' % (
                     r, ''.join('<c r="%s%d"/>' % (col, r) for col in data_cols))
             nom = nombre.get(cod) or cod
-            _write_row(rows, ss, r, colmap, pairs, cod, nom, clasif(cod, nom), cod2row[cod])
+            padre = _padre(cod, nombre)
+            _write_row(rows, ss, r, colmap, pairs, cod, nom, clasif(cod, nom, padre), cod2row[cod])
             escritas += 1
         # limpiar filas sobrantes del andamiaje (cliente con menos cuentas)
         limpiadas = 0

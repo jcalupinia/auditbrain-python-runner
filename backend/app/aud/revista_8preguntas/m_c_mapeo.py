@@ -33,7 +33,7 @@ GASTO = [
     ("Seguros", ["seguro", "poliza", "prima de seg", "reaseguro"]),
     ("Mantenimientos", ["mantenimiento", "mant.", "mant ", "reparacion", "repuesto", "adecuacion", "accesorio"]),
     ("Gastos de viaje", ["viatico", "viaje", "hospedaje", "pasaje"]),
-    ("Transporte", ["transporte", "flete", "courier", "encomienda", "combustible", "movilidad"]),
+    ("Transporte", ["transporte", "flete", "courier", "encomienda", "combustible", "movilidad", "movilizac"]),
     ("Publicidad y patrocinios", ["publicidad", "promocion", "patrocinio", "auspicio", "marketing",
                                    "call center", "pagina web", "propaganda"]),
     ("Plataforma y sistemas", ["plataforma", "sistema", "tecnolog", "software", "licencia", "hosting", "soporte tecnic",
@@ -68,7 +68,7 @@ INGRESO = [
     # por defecto: Ingresos de actividades ordinarias (la LÍNEA se toma del ERI 4.1.x del cliente)
 ]
 
-def clasificar_gasto(codigo, nombre, costo=False):
+def clasificar_gasto(codigo, nombre, costo=False, grupo_padre=None):
     n = norm(nombre)
     cod = str(codigo or '')
     # rama de costo SOLO por código del grupo de producción (501 / 5.1), no por la palabra "costo"
@@ -86,6 +86,18 @@ def clasificar_gasto(codigo, nombre, costo=False):
     for nat, kws in GASTO:
         if any(k in n for k in kws):
             return nat
+    # desempate por GRUPO PADRE cuando el nombre de la hoja es ambiguo (p. ej.
+    # "Comisiones" bajo "Gastos del Personal" -> Personal). No se inventa: usa la
+    # ubicacion de la cuenta en el plan, no un código de cliente.
+    gp = norm(grupo_padre)
+    if gp:
+        if "personal" in gp:
+            return "Personal"
+        if "financ" in gp:
+            return "Gastos financieros"
+    # "comisiones" sueltas, sin un padre que las ubique -> categoría homónima
+    if "comision" in n:
+        return "Honorarios y comisiones"
     return "Sin clasificar"
 
 def clasificar_ingreso(codigo, nombre):
@@ -124,6 +136,7 @@ if __name__ == '__main__':
         ("5.2.1.2.2.4.11", "Publicidad y Promoción", "Publicidad y patrocinios"),
         ("501020101", "Sueldos y salarios COSTO", "Mano de obra directa (MOD)"),
         ("5010408002", "Energía eléctrica (planta)", "Costos indirectos de fabricación (CIF)"),
+        ("5.2.1.2.2.4.7", "Movilizaciones", "Transporte"),
     ]
     ok = 0
     for cod, nom, esp in casos:
@@ -134,6 +147,13 @@ if __name__ == '__main__':
         else:
             print(f"  {flag} {nom:32s} esperado=[{esp}] -> [{got}]")
     print(f"Autoprueba naturalezas: {ok}/{len(casos)}")
+    # desempate por grupo padre (nombre ambiguo)
+    for cod, nom, gp, esp in [
+            ("5.2.1.2.1.8", "Comisiones", "Gastos del Personal", "Personal"),
+            ("5.2.1.2.9", "Comisiones", None, "Honorarios y comisiones"),
+            ("5.2.x", "Comisiones bancarias", None, "Gastos financieros")]:
+        got = clasificar_gasto(cod, nom, grupo_padre=gp)
+        print(f"  padre {str(gp):22s} {nom:20s} -> [{got}] {'OK' if got == esp else 'XX esperado=' + esp}")
     for cod, nom, esp in [("4.3.2", "Intereses Financieros", "Ingresos financieros"),
                           ("4.4.1", "Recuperación Seguros", "Ingresos no operacionales"),
                           ("4.1.2.3", "Seguros Generales", "Ingresos de actividades ordinarias")]:

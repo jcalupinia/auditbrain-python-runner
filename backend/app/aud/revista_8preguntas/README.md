@@ -105,5 +105,36 @@ las divergencias son agrupaciones funcionales del auditor). Integración + recá
 dashboards `Ingresos/Gastos por tipo` **invariantes** (dif 0), **0 `#REF!` nuevos**, 0 errores nuevos.
 Autoprueba sintética y `tests/test_revista8_m_e.py` (datos ficticios, M35).
 
-## Pendiente (fases siguientes)
-M-F (ensamblador + controles) · skill orquestadora.
+## Fase 7 — `m_f_ensamblador.py` (M-F · ensamblador + controles)
+
+Orquesta la tubería de punta a punta sobre la plantilla código-robusta (M-B ya aplicado al
+maestro): **M-D** (informes → auditados) → **M-A** (períodos + tablas) → **M-E** (Mapeo), y corre
+los **controles**. `generar(plantilla, salida, data, informes=None) -> reporte`.
+
+**Controles (`reporte["controles"]`):** cuadre ESF `A = P + Pa` por período (desde el dato de
+entrada: cód. `1` vs `2`+`3`), cuentas de gasto `sin_clasificar` de M-C (M37, para el socio) e
+integridad del Excel (sin `#REF!`). `AUDITADOS_SPEC` lleva el contrato de las 4 tablas de auditados.
+
+**Verificación M20 (offline, THB punta a punta — 3 informes + ERI/ESF):** los 4 ESF cuadran
+(`A=P+Pa`, dif 0); M-A escribe las 6 tablas, M-E el Mapeo 17+92; Excel íntegro, **0 `#REF!`**; tras
+recálculo LibreOffice los errores bajan **261 → 58** (al llenar el working se resuelven los
+`#DIV/0!`; los 58 `#N/A` son el hueco PUCE/Pregunta 5, aparte); ESF auditado cuadra exacto los 4
+años. Con el desempate por grupo padre de M-C (abajo), el panel cierra con
+`sin_clasificar = []` y `ok = True`. Autoprueba sintética y `tests/test_revista8_m_f.py`.
+
+**Afinamiento de M-C (desempate por grupo padre).** `clasificar_gasto(..., grupo_padre=...)`:
+cuando el nombre de la hoja es ambiguo y los keywords no casan, la **ubicación de la cuenta en
+el plan** decide — una cuenta bajo un grupo «…Personal» → Personal; bajo «…financ…» → Gastos
+financieros; «comisiones» sueltas sin padre → Honorarios y comisiones (categoría homónima). M-E y
+M-F calculan el grupo padre (ancestro con nombre) y lo pasan. Además «movilizac» entra a Transporte.
+Esto resolvió las 2 cuentas de THB (Comisiones→Personal por su grupo «Gastos del Personal»,
+Movilizaciones→Transporte) sin fijar códigos de cliente (M35). Prueba: `tests/test_revista8_m_c.py`.
+
+**Skill orquestadora:** `.claude/skills/revista-8-preguntas/SKILL.md` conduce el llenado para un
+cliente (insumos, tubería, controles y las compuertas M23/M35/M37/M20).
+
+## Estado
+Núcleo genérico **completo**: M-A (ingesta) · M-B (referencias por código) · M-C (clasificador) ·
+M-D (informe auditado) · M-E (líneas/naturaleza) · M-F (ensamblador + controles) + skill. Siguiente
+fase de negocio: prueba con un cliente nuevo completo y publicación en el catálogo (aprobación del
+socio, M23).
