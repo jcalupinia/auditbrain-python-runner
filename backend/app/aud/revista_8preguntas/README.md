@@ -40,6 +40,18 @@ Recálculo **forzado** de LibreOffice (OOXMLRecalcMode=0) del resultado y del or
 
 > Los datos reales de THB y el input derivado para la verificación **no se versionan** (M35).
 
+
+## Fase 4 — `m_b_lookup.py` (M-B · referencias por código/nombre)
+
+Convierte las referencias **posicionales** a las hojas de período (`='ESF 2023'!C4`) en
+**búsqueda por código** (`=INDEX('ESF 2023'!$C:$C, MATCH("1.1.1.1", 'ESF 2023'!$A:$A, 0))`),
+entre hojas y en el bloque de cuadre interno. Robustece el libro a un plan de cuentas reordenado.
+`convertir(plantilla_in, plantilla_out) -> stats`. Sin datos de cliente (M35).
+
+**Verificación M20:** fidelidad contra THB = 0 diferencias; **prueba de mutación** (reordenar las
+filas del balance) = modelo aguas abajo invariante (0 diferencias) y cuadres en CUADRA, frente a
+468 cambios en la versión posicional. Códigos duplicados quedan posicionales (ambiguos) y se reportan.
+
 ## Pendiente (fases siguientes)
 M-B (referencias por código/nombre) + M-C (mapeo automático) · M-D (auditados del informe) ·
 M-E (estado por línea de negocio genérico) · M-F (ensamblador + controles) · skill orquestadora.
