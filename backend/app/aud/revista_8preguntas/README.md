@@ -65,6 +65,25 @@ grupo 501 → MOD/MOI/MP/CIF; ingresos → categoría estándar (la línea ordin
 2 «Sin clasificar»; el resto son las agrupaciones funcionales por bloque de código del auditor, donde
 M-C propone la naturaleza más granular (editable). Ingresos **100 % por categoría**. Autoprueba 12/12.
 
+## Fase 5 — `m_d_informe.py` (M-D · extracción del informe auditado)
+
+Lee el **texto del informe auditado** (en producción lo da pdfplumber; aquí el conector M365) y
+arma la estructura normalizada de **auditados** que M-A escribe: `ESF auditado`, `EFE auditado`,
+`ECP auditado` y `Notas informe`. Extracción **anclada por concepto** (etiquetas estándar NIIF de
+la firma, M35), no posicional; números en cualquier formato regional (US `1,159,481.00` y europeo
+`1.159.481,00`, paréntesis = negativo, guion = 0 — regla de CLAUDE.md). Lo ausente del EEFF queda
+0 en tablas de referencia (M37).
+
+**Regla de ensamble multi-año (clave):** cada columna-año se toma del informe donde ese año es el
+**corriente**, no del comparativo restado — así una reclasificación (p. ej. efectivo↔activos
+financieros) no contamina el año anterior. El año más antiguo sin informe propio (dic-2022) sale
+del **comparativo** del informe más viejo. `assemble(textos, spec) -> tablas` (forma de M-A).
+
+**Verificación M20 (offline, informes reales 2023/2024/2025 del piloto):** las 4 tablas auditado
+completas (ESF 21 filas, EFE 13, ECP 12, Notas 19) reproducen el oráculo = **65/65 filas, 0
+diferencias**. Integración M-D→M-A→plantilla: 216 celdas, 0 conceptos no encontrados, 0 diferencias;
+recálculo LibreOffice sin corrupción ni `#REF!`, 0 errores nuevos. Autoprueba sintética y
+`tests/test_revista8_m_d.py` (datos ficticios, M35).
+
 ## Pendiente (fases siguientes)
-M-B (referencias por código/nombre) + M-C (mapeo automático) · M-D (auditados del informe) ·
 M-E (estado por línea de negocio genérico) · M-F (ensamblador + controles) · skill orquestadora.
