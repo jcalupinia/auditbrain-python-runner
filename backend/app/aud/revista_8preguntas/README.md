@@ -161,5 +161,40 @@ mutación). Verificación empírica M20 (offline, fuera del repo, cliente real):
 genera desde el EEFF por período y, tras recálculo LibreOffice, **todas las fórmulas vivas
 resuelven exactamente al valor de entrada** en los 4 cortes del ESF y los 5 del ERI.
 
-Pendiente: Etapa 2 (láminas de las 8 preguntas + gráficos) y Etapa 3 (extracción automática
-de los auditados: EFE, ECP, apertura, notas y observaciones desde informes y CCI).
+Pendiente: Etapa 3 (extracción automática de los auditados: EFE, ECP, apertura, notas y
+observaciones desde informes y CCI).
+
+## Fase 9 — `g_andamiaje.py` (Motor de andamiaje por plan de cuentas, Etapa 2)
+
+Reusa el v23 como plantilla (**mismos 33 gráficos, misma estructura**) y la vuelve del
+cliente **solo por ingesta**: regenera las filas de las hojas de datos con el plan de
+cuentas del cliente, de modo que las mismas láminas y gráficos (que leen por código)
+re-apunten. Parte de la plantilla código-robusta (M-B) **y endurecida (M-G)**.
+
+`regenerar(template_in, salida, cliente, esf_periodos, eri_periodos)`:
+- **Hojas de período** (slots `ESF <t>`/`ERI <t>`; el nombre de hoja no cambia, es el
+  identificador de las fórmulas por código): header con la etiqueta del corte del cliente
+  + una fila por cuenta (A=código, B=nombre, C=saldo, E=hoja?, F=sección) + bloque de
+  cuadre `SUMIFS` reconstruido. Mapeo de períodos por POSICIÓN (mismo nro de cortes).
+- **ESF/ERI Detalle y Resumido**: una fila por cuenta del cliente con fórmulas vivas
+  `IFERROR(INDEX/MATCH)` por código a los slots (Resumido = niveles 1-2).
+- **Narrativa**: vacía los recuadros de prosa y borra la identidad del cliente-plantilla
+  en las láminas, para que los llene el flujo de auditoría externa.
+- openpyxl conserva los gráficos de las láminas al reescribir las hojas de datos.
+
+**M-G extendido** (`m_g_endurecer.py`) endurece la plantilla en tres pasos, por edición
+XML (preserva gráficos): (1) selectores de período `MATCH(...,{...},0)` → `IFERROR(...,
+default corte-vs-corte)`; (2) búsquedas de saldo por código `INDEX(...MATCH("cod"...))`
+→ `IFERROR(...,0)` (código ausente del cliente = 0, no `#N/A`); (3) ratios aritméticos
+puros → `IFERROR(...,0)` (denominador 0 = 0, no `#DIV/0!`).
+
+**Verificación M20** (LibreOffice, offline, cliente real ARCOLANDS, fuera del repo):
+del v23 a la plantilla endurecida (4 selectores + 1.532 búsquedas + 211 ratios envueltos),
+luego `regenerar` con el plan de ARCOLANDS → **0 errores, 33 gráficos y 48 hojas intactos,
+balance A=P+Pa cuadra en los 4 cortes**. Cobertura honesta: las preguntas de alto nivel
+(liquidez, estructura, ingresos/gastos totales) se pueblan; las láminas atadas a cuentas
+hoja propias de THB (Pregunta_4 seguros, detalle de Pregunta_6) salen en 0 porque ARCOLANDS
+no tiene esos códigos (requieren mapeo por concepto, no solo ingesta).
+
+Pruebas sintéticas (M35): `tests/test_revista8_g_andamiaje.py` (6) y
+`tests/test_revista8_m_g_endurecer.py` (5).
