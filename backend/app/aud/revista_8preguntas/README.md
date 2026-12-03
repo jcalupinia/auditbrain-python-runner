@@ -138,3 +138,28 @@ Núcleo genérico **completo**: M-A (ingesta) · M-B (referencias por código) �
 M-D (informe auditado) · M-E (líneas/naturaleza) · M-F (ensamblador + controles) + skill. Siguiente
 fase de negocio: prueba con un cliente nuevo completo y publicación en el catálogo (aprobación del
 socio, M23).
+
+## Fase 8 — `g_estados.py` (Generador del libro, Etapa 1 · núcleo data-driven)
+
+Arma el **núcleo del Libro de las 8 preguntas** para **cualquier cliente y plan de
+cuentas**, derivando el andamiaje del plan recibido (no cableado por cliente — resuelve
+el bug de plantilla fija). A partir del EEFF por período ya ingestado (estructura columnar
+`(código, nombre, valores_por_período, nivel)`):
+
+- **Hojas de período** (`ESF <p>` / `ERI <p>`, ocultas) = **entradas**, únicos valores del
+  libro (regla de fórmulas vivas: solo las entradas son valores).
+- **ESF/ERI Detalle y Resumido** (visibles) = **fórmulas vivas** `INDEX/MATCH` por código
+  contra la hoja de período (M-B): si cambia una entrada, el estado recalcula. Resumido =
+  niveles 1–2.
+- **Datos** (oculta) = indicadores por fórmula (conceptos por código + ratios).
+
+`generar(esf, eri, periodos_esf, periodos_eri, salida, cliente)`. `verificar_consistencia`
+comprueba M66 (grupo = suma de hijos) por período. Sin datos de cliente (M35).
+
+**Verificación:** prueba sintética `tests/test_revista8_g_estados.py` (5/5, incluye prueba de
+mutación). Verificación empírica M20 (offline, fuera del repo, cliente real): el núcleo se
+genera desde el EEFF por período y, tras recálculo LibreOffice, **todas las fórmulas vivas
+resuelven exactamente al valor de entrada** en los 4 cortes del ESF y los 5 del ERI.
+
+Pendiente: Etapa 2 (láminas de las 8 preguntas + gráficos) y Etapa 3 (extracción automática
+de los auditados: EFE, ECP, apertura, notas y observaciones desde informes y CCI).
