@@ -85,5 +85,25 @@ diferencias**. Integración M-D→M-A→plantilla: 216 celdas, 0 conceptos no en
 recálculo LibreOffice sin corrupción ni `#REF!`, 0 errores nuevos. Autoprueba sintética y
 `tests/test_revista8_m_d.py` (datos ficticios, M35).
 
+## Fase 6 — `m_e_lineas.py` (M-E · estado por línea de negocio / naturaleza)
+
+Arma las hojas **`Mapeo Ingresos`** y **`Mapeo Gastos`**: una fila por **cuenta hoja** del ERI del
+cliente, con código, cuenta, **Línea/Naturaleza** (propuesta por M-C, editable — M23) y los valores
+por **fórmula a `'ERI Detalle'!<fila>`** (trazable). Esas dos hojas alimentan los dashboards
+`Ingresos por tipo` / `Gastos por tipo` (100% fórmulas). Edición XML directa (M35).
+
+**Reglas de selección (verificadas contra THB: 17 ingresos + 92 gastos):** ingresos = todas las
+cuentas hoja del grupo 4; gastos = cuentas hoja del grupo 5 **excepto** participación de
+trabajadores e impuesto a la renta/diferido (5.3/5.4, bajo la línea, no son gasto por naturaleza) y
+el andamiaje de costos vacío (subtotales SUMIF del 5.1 sin detalle). `construir(plantilla_in,
+plantilla_out, cuentas_eri) -> stats`.
+
+**Verificación M20 (offline, THB):** **estructura 100% exacta** — 17 + 92 filas con código, cuenta y
+**fila destino de la fórmula** idénticos al oráculo; la Línea/Naturaleza es la propuesta editable de
+M-C (ingresos 6/17 porque el oráculo usa nombres de línea propios del cliente; gastos 68/92 ≈ 74 %,
+las divergencias son agrupaciones funcionales del auditor). Integración + recálculo LibreOffice:
+dashboards `Ingresos/Gastos por tipo` **invariantes** (dif 0), **0 `#REF!` nuevos**, 0 errores nuevos.
+Autoprueba sintética y `tests/test_revista8_m_e.py` (datos ficticios, M35).
+
 ## Pendiente (fases siguientes)
-M-E (estado por línea de negocio genérico) · M-F (ensamblador + controles) · skill orquestadora.
+M-F (ensamblador + controles) · skill orquestadora.
