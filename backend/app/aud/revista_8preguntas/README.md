@@ -52,6 +52,19 @@ entre hojas y en el bloque de cuadre interno. Robustece el libro a un plan de cu
 filas del balance) = modelo aguas abajo invariante (0 diferencias) y cuadres en CUADRA, frente a
 468 cambios en la versión posicional. Códigos duplicados quedan posicionales (ambiguos) y se reportan.
 
+
+## Fase 4 — `m_c_mapeo.py` (M-C · mapeo automático de naturalezas)
+
+Clasifica cada cuenta del ERI por **palabra clave del nombre**, según el **Catálogo estándar de
+naturalezas de la firma** (anclado a SRI F-101; vive en la Base de Conocimiento de SharePoint).
+Propuesta **editable**: el socio aprueba (M23); lo dudoso queda «Sin clasificar» (M37). Costos del
+grupo 501 → MOD/MOI/MP/CIF; ingresos → categoría estándar (la línea ordinaria es del cliente).
+`clasificar_gasto`, `clasificar_ingreso`, `clasificar_mapeo`. Sin datos de cliente (M35).
+
+**Verificación** (oráculo = Mapeo de THB): gastos **73 %** de naturaleza idéntica al auditor con solo
+2 «Sin clasificar»; el resto son las agrupaciones funcionales por bloque de código del auditor, donde
+M-C propone la naturaleza más granular (editable). Ingresos **100 % por categoría**. Autoprueba 12/12.
+
 ## Pendiente (fases siguientes)
 M-B (referencias por código/nombre) + M-C (mapeo automático) · M-D (auditados del informe) ·
 M-E (estado por línea de negocio genérico) · M-F (ensamblador + controles) · skill orquestadora.
