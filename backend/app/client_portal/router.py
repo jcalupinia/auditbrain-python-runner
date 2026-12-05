@@ -26,6 +26,8 @@ from backend.app.auth.service import (
 from backend.app.client_portal import jobs as cp_jobs
 from backend.app.client_portal import service as cp_service
 from backend.app.client_portal.schemas import (
+    AssistantRequest,
+    AssistantResponse,
     CategoryOut,
     ChangePasswordRequest,
     ClientCatalogResponse,
@@ -453,6 +455,112 @@ def recalcular_flujo_endpoint(
     except ValueError as e:
         raise HTTPException(422, detail=str(e))
     return previews
+
+
+# --- Asistente Virtual IA de la herramienta (chat en el portal de clientes) --
+# Reusa el agente de dos niveles (consulta/razonamiento) del Command Center, pero
+# bajo auth de cliente y con la cadena acotada a local → gemini → groq → deepseek
+# (Qwen3 por defecto + respaldos baratos; sin Claude/OpenAI para clientes). El
+# proveedor por defecto se controla con AGENTE_PROVEEDOR_* desde Coolify, sin
+# tocar código. Es STATELESS: el frontend reenvía el historial en cada turno.
+
+# Proveedores que NO se usan para el asistente de clientes (el staff sí los usa
+# en el Command Center, por eso se excluyen aquí y no globalmente).
+_ASISTENTE_EXCLUDE = ("anthropic", "openai", "openrouter")
+
+# Contexto por herramienta para orientar al asistente (qué hace, qué subir).
+_ASSISTANT_TOOL_CONTEXT = {
+    "FLUJO_EFECTIVO": (
+        "Genera los estados financieros y el Flujo de Efectivo (método "
+        "indirecto, doble codificación Super Cías · SRI) a partir de dos "
+        "balanzas. El usuario sube: «Balanza anterior» (obligatoria), «Balanza "
+        "actual» (obligatoria) y, opcional, «Plan de cuentas Super/SRI». Al "
+        "pulsar «Procesar» se generan 9 secciones: 1) Situación Financiera "
+        "(ESF), 2) Resultados Integral (ERI), 3) Evolución del Patrimonio, "
+        "4) Flujo de Efectivo (códigos 95xx), 5) Movimiento no Efectivo, "
+        "6) Balanzas editables (recalcula todo), 7) Formulario 101 (casilleros "
+        "SRI), 8) Notas a los Estados, 9) Indicadores. Se descarga el Excel "
+        "auditable o un ZIP con todo."
+    ),
+}
+
+
+def _assistant_system_prompt(tool) -> str:
+    ctx = _ASSISTANT_TOOL_CONTEXT.get(
+        tool.code, f"La herramienta «{tool.label}»: {tool.description}."
+    )
+    return (
+        "Eres el Asistente Virtual de AUDIT-IA dentro del portal de clientes de "
+        "AuditConsulting. Tu trabajo es ayudar al usuario a USAR esta "
+        "herramienta: qué archivos subir, qué significa cada sección o "
+        "resultado, y cómo interpretar lo que ve en pantalla. Responde SIEMPRE "
+        "en español, claro y breve.\n\n"
+        f"Herramienta actual:\n{ctx}\n\n"
+        "Límites (importantes): NO emites dictámenes, opiniones de auditoría ni "
+        "asesoría tributaria o contable definitiva; para criterios técnicos o "
+        "decisiones, indica que lo revise el equipo de AuditConsulting. No "
+        "inventes cifras ni resultados: si un dato no está en pantalla, dilo. No "
+        "pidas ni manejes contraseñas, claves SRI u otros datos sensibles por "
+        "el chat."
+    )
+
+
+@router.post("/tools/{tool_code}/assistant", response_model=AssistantResponse)
+def tool_assistant_endpoint(
+    tool_code: str,
+    payload: AssistantRequest,
+    user: User = Depends(require_client_with_device),
+    db: Session = Depends(get_db),
+):
+    """Chat del Asistente Virtual IA, acotado a la herramienta ``tool_code``.
+
+    Mismo gating que los jobs (el usuario debe tener acceso a la herramienta).
+    Usa el agente local (Qwen3 por defecto) con respaldo a gemini/groq/deepseek.
+    """
+    try:
+        tool = get_tool(tool_code)
+    except KeyError:
+        raise HTTPException(404, detail=f"Tool {tool_code} no existe.")
+
+    from backend.app.client_portal.entitlements import can_access_tool, is_operator
+    if not is_operator(user) and not can_access_tool(db, user.id, tool_code):
+        raise HTTPException(
+            403,
+            detail="No tienes acceso a esta herramienta. Contacta a tu administrador.",
+        )
+
+    # Rate limit: 30 mensajes / 5 min por usuario+herramienta.
+    if not check_and_record(
+        f"assistant:{user.id}:{tool_code}", max_hits=30, window_seconds=300
+    ):
+        raise HTTPException(
+            429, detail="Demasiadas consultas al asistente. Espera unos minutos."
+        )
+
+    messages = [
+        {"role": m.role, "content": m.content}
+        for m in payload.messages
+        if m.role in ("user", "assistant")
+    ]
+    if not messages or messages[-1]["role"] != "user":
+        raise HTTPException(400, detail="El último mensaje debe ser del usuario.")
+
+    from backend.app.chat.providers import ProviderUnavailable
+    from backend.app.chat.ruteo import responder_agente
+
+    try:
+        resp = responder_agente(
+            messages,
+            system=_assistant_system_prompt(tool),
+            exclude=_ASISTENTE_EXCLUDE,
+        )
+    except ProviderUnavailable as exc:
+        # No inventar respuesta: el frontend muestra el error honesto.
+        return AssistantResponse(reply="", provider_error=str(exc))
+
+    return AssistantResponse(
+        reply=resp.contenido, nivel=resp.nivel, modelo=resp.modelo_usado
+    )
 
 
 @router.get("/tools/jobs", response_model=list[JobOut])

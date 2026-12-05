@@ -123,13 +123,18 @@ def _ult_mensaje_usuario(messages: list[dict]) -> str:
     return ""
 
 
-def _proveedor_y_modelo(nivel: str) -> tuple[str, str]:
+def _proveedor_y_modelo(nivel: str) -> tuple[str, str | None]:
     if nivel == RAZONAMIENTO:
         prov = os.getenv("AGENTE_PROVEEDOR_RAZONAMIENTO", "deepseek").strip().lower()
         modelo = os.getenv("AGENTE_MODELO_RAZONAMIENTO", "deepseek-v4-pro").strip()
     else:
         prov = os.getenv("AGENTE_PROVEEDOR_CONSULTA", "deepseek").strip().lower()
         modelo = os.getenv("AGENTE_MODELO_CONSULTA", "deepseek-flash").strip()
+    # El servidor local usa SU propio modelo (LOCAL_LLM_MODEL): nunca le fuerces
+    # un ID de otro proveedor (p. ej. "deepseek-flash") o el gateway lo rechaza.
+    # Un AGENTE_MODELO_* vacío también significa "usa el default del proveedor".
+    if prov == "local" or not modelo:
+        modelo = None
     return prov, modelo
 
 
@@ -154,12 +159,17 @@ def responder_agente(
     *,
     temperature: float | None = None,
     forzar_nivel: str | None = None,
+    exclude: tuple[str, ...] = (),
 ) -> RespuestaAgente:
     """Punto de entrada del agente: clasifica el último turno y responde con el
     modelo del nivel correspondiente, con failover a la cadena habitual.
 
     ``forzar_nivel`` permite saltarse el clasificador (p. ej. la UI marca un chat
     como "modo análisis"). Si no, se deduce del mensaje.
+
+    ``exclude`` saca esos proveedores de la cadena de respaldo (lo usa el
+    asistente del portal de clientes para cortar Claude/OpenAI y quedarse en
+    ``local → gemini → groq → deepseek``, todo barato/privado).
     """
     nivel = forzar_nivel if forzar_nivel in (CONSULTA, RAZONAMIENTO) else nivel_de(messages)
     proveedor, modelo = _proveedor_y_modelo(nivel)
@@ -169,11 +179,12 @@ def responder_agente(
         temperature=temperature,
         preferir=proveedor,
         modelo=modelo,
+        exclude=exclude,
     )
     return RespuestaAgente(
         contenido=resp.content,
         nivel=nivel,
         proveedor=proveedor,
-        modelo_pedido=modelo,
+        modelo_pedido=modelo or "",
         modelo_usado=resp.model,
     )

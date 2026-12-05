@@ -215,6 +215,15 @@ export const validarCoherenciaSri = (f101, f103List = [], f104List = []) => {
   return request(`/client/validador-sri/coherencia`, { method: "POST", body: fd });
 };
 
+// Asistente Virtual IA de una herramienta (chat). Stateless: el frontend manda
+// el historial completo cada turno. messages = [{role:"user"|"assistant", content}].
+export const toolAssistant = (toolCode, messages) =>
+  request(`/client/tools/${toolCode}/assistant`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages }),
+  });
+
 // Plan de cuentas oficial (Super Cías + SRI) para los selectores del editor.
 export const getFlujoCatalogos = () => request(`/client/tools/flujo/catalogos`);
 
