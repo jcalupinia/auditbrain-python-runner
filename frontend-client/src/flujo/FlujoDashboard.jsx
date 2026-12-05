@@ -8,6 +8,7 @@ import BalanzasEditor from "./BalanzasEditor.jsx";
 import NotasEstados from "./NotasEstados.jsx";
 import BalanceResumido from "./BalanceResumido.jsx";
 import MatrizPatrimonio from "./MatrizPatrimonio.jsx";
+import AssistantDrawer from "../shared/AssistantDrawer.jsx";
 import "./flujo.css";
 
 /* ============================================================
@@ -19,11 +20,6 @@ import "./flujo.css";
    ============================================================ */
 
 const TOOL_CODE = "FLUJO_EFECTIVO";
-
-// Enlace al GPT del usuario (ChatGPT). Abre el asistente en la cuenta de cada
-// usuario — no consume tokens de la plataforma. (Macro AbrirAuditIA del modelo.)
-const ASISTENTE_IA_URL =
-  "https://chatgpt.com/g/g-67c5274cf9fc8191aa0e732f2048bb4a-asistente-virtual-audit-ia";
 
 const XLSX_MIMES = [
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -271,16 +267,7 @@ export default function FlujoDashboard() {
                 onClear={() => setFiles((p) => { const n = { ...p }; delete n[u.key]; return n; })}
               />
             ))}
-            <a
-              className="pc-chip"
-              href={ASISTENTE_IA_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Abre el Asistente Virtual Audit IA en tu ChatGPT (no consume tokens de la plataforma)"
-              style={{ textDecoration: "none" }}
-            >
-              <span>🤖</span><span>Asistente Virtual IA</span><span style={{ fontSize: 11, opacity: 0.7 }}>↗</span>
-            </a>
+            <AssistantDrawer toolCode={TOOL_CODE} />
           </div>
 
           {/* Barra de progreso */}
