@@ -47,3 +47,21 @@ class CategoryOut(BaseModel):
 
 class ClientCatalogResponse(BaseModel):
     categories: list[CategoryOut]
+
+
+class AssistantMessage(BaseModel):
+    role: str  # "user" | "assistant"
+    content: str = Field(min_length=1, max_length=8000)
+
+
+class AssistantRequest(BaseModel):
+    # El frontend mantiene el historial y lo reenvía cada turno (sin estado en
+    # el servidor). Se acota el largo para no reventar la ventana del modelo.
+    messages: list[AssistantMessage] = Field(min_length=1, max_length=40)
+
+
+class AssistantResponse(BaseModel):
+    reply: str
+    nivel: str = ""     # "consulta" | "razonamiento" (traza del ruteo)
+    modelo: str = ""    # modelo que respondió de verdad
+    provider_error: str | None = None
