@@ -38,6 +38,13 @@ cifras calculadas pegadas). El núcleo son módulos Python genéricos en
    cuentas de gasto `sin_clasificar` (M37, para que el socio las resuelva) e integridad
    del Excel (sin `#REF!`).
 
+## Ilustraciones (reutilizar, no regenerar)
+Los fondos/ilustraciones de la revista viven en SharePoint, no en el repo:
+`Ecosistema Auditoría Externa / Base de Conocimiento / Biblioteca_Ilustraciones_Revistas`
+(`catalogo.json` + `fondos/` + `LEEME_biblioteca.md`). Antes de ilustrar, consultar esa
+biblioteca y elegir por `tipo`/tema la imagen que mejor sirva; generar una nueva solo si
+ninguna encaja. Detalle y cómo elegir: `backend/app/aud/revista_8preguntas/BIBLIOTECA_IMAGENES.md`.
+
 ## Reglas duras
 - **M35:** ningún dato del cliente vive en el repo; el input y la salida son del
   encargo (SharePoint). El código solo lleva reglas y etiquetas estándar.
